@@ -168,9 +168,11 @@ The e2e tests in `e2e/` set up their state through the API, so no model is invol
 This phase runs the agent with a real model. It uses `MODEL_NAME` if you've set one, or GPT-6 Luna at low effort otherwise. Then it updates `docs/STATUS.md` with what's built and every command: `npm run dev`, `uv run -m agent`, `uv run -m agent CLM-1001`, `uv run -m backend.seed` and `npm run check`.
 
 **Success criteria**
-- [ ] `uv run -m agent CLM-1001` finishes. The dashboard, checked with the Playwright MCP server, shows its decision, reason, policy section and steps.
-- [ ] `uv run -m agent CLM-1003` (a $3,800 medical claim) finishes. If the agent approves over $1,000, the claim shows "Waiting for sign-off" with no payment, and signing off in the dashboard pays it.
-- [ ] `docs/STATUS.md` lists what's built and how to run it.
-- [ ] `npm run check` passes, and the results are reported.
+- [x] `uv run -m agent CLM-1001` finishes. The dashboard, checked with the Playwright MCP server, shows its decision, reason, policy section and steps.
+- [x] `uv run -m agent CLM-1003` (a $3,800 medical claim) finishes. If the agent approves over $1,000, the claim shows "Waiting for sign-off" with no payment, and signing off in the dashboard pays it.
+- [x] `docs/STATUS.md` lists what's built and how to run it.
+- [x] `npm run check` passes, and the results are reported.
+
+Both runs used `MODEL_NAME=openrouter/free`, because the default model returned a 402: the OpenRouter account has no credit left. The first free run of CLM-1001 stopped before recording a decision, so the instructions now say the claim isn't done until `record_decision` is called. The second run approved $420 and paid it. CLM-1003 was approved for $3,750, held for sign-off with no payment, and paid when Dana Whitfield signed off in the dashboard.
 
 The phase runs only these two claims. The full queue run (`uv run -m agent`) is left for you, because it spends API credit on 25 claims.
