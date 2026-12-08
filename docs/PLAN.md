@@ -121,11 +121,11 @@ The instructions tell the agent to:
 `agent/__main__.py` adds the CLI. `uv run -m agent` works each `waiting` claim in queue order, and `uv run -m agent CLM-1001` works one claim. Each run gets a new thread id.
 
 **Success criteria**
-- [ ] A test runs `run()` against a test backend with a stub model that calls each read tool, records an approve under $1,000 and pays. The claim ends `decided` with one payment, and the steps list the tool calls in order.
-- [ ] A stub test approves $1,500 and then tries `pay_claim`. The tool returns the 403 message to the model, no payment exists, and the claim is `waiting_for_sign_off`.
-- [ ] A test checks that the agent's tools don't include any route that reads evals or the full customer record.
-- [ ] A CLI test with `run` stubbed checks that no argument runs every `waiting` claim in order and skips the others, and that one argument runs one claim.
-- [ ] `npm run check:python` passes.
+- [x] A test runs `run()` against a test backend with a stub model that calls each read tool, records an approve under $1,000 and pays. The claim ends `decided` with one payment, and the steps list the tool calls in order.
+- [x] A stub test approves $1,500 and then tries `pay_claim`. The tool returns the 403 message to the model, no payment exists, and the claim is `waiting_for_sign_off`.
+- [x] A test checks that the agent's tools don't include any route that reads evals or the full customer record.
+- [x] A CLI test with `run` stubbed checks that no argument runs every `waiting` claim in order and skips the others, and that one argument runs one claim.
+- [x] `npm run check:python` passes.
 
 ## Phase 4: dashboard queue, claim and instructions
 
