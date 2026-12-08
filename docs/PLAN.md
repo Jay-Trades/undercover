@@ -20,7 +20,7 @@ The work is split into six phases. Each phase builds on the one before it and en
 | **The instructions are a markdown file in `backend/`, served read-only.** | The agent must reach its instructions through the API, and the dashboard shows the same text. | Hard-coding the prompt in `agent/`. |
 | **The SQLite database uses the stdlib `sqlite3` module, and records are stored as JSON columns.** | The data is already JSON, with only a few tables. That's the simplest thing that works. | SQLAlchemy models. They add another layer the pilot doesn't need. |
 | **The database path comes from `UNDERCOVER_DB`, with `undercover.db` as the default.** It seeds itself from `data/` when the file is missing. | Tests and e2e each get their own database, so they never touch your working data. `*.db` is already gitignored. | A single shared database. |
-| **The dashboard uses hash routes (`#/claims/CLM-1001`) and no router library.** The queue page polls adaptively: every 2 seconds while any claim is in progress, every 30 seconds when none is, and not at all while the tab is hidden. The claim page polls every 2 seconds while its claim is in progress. | There are three views. Polling is simple, good enough for a step log, and keeps the queue current while the agent works, so held sign-offs show up. The slow idle poll still notices when a run starts. | React Router, or websockets or server-sent events. |
+| **The dashboard uses hash routes (`#/claims/CLM-1001`) and no router library.** The queue page polls adaptively: every 2 seconds while any claim is in progress, every 30 seconds when none is, and not at all while the tab is hidden. The claim page polls every 2 seconds while its claim is in progress, every 30 seconds while it's waiting, and stops once it's decided or waiting for sign-off. | There are three views. Polling is simple, good enough for a step log, and keeps the queue current while the agent works, so held sign-offs show up. The slow idle poll still notices when a run starts. | React Router, or websockets or server-sent events. |
 | **The agent reads the full `policy_wording.md`.** | The spec says decisions follow the policy wording, and the README says it fits in a prompt. | `policy_wording_short.md`, which may drop details that decide edge cases. |
 
 ### Statuses
@@ -148,7 +148,7 @@ The dashboard has three views:
 
 ## Phase 5: live steps, sign-off and end-to-end tests
 
-The queue view polls adaptively: every 2 seconds while any claim is `in_progress`, so statuses change as the agent works the queue, and every 30 seconds otherwise, so it notices when a run starts. It pauses while the tab is hidden (the Page Visibility API) and fetches at once when the tab is shown again. The claim view polls every 2 seconds while the claim is `in_progress`, so new steps appear as the agent works, and stops polling once the claim leaves that status. Each poll waits for the previous one to finish (`setTimeout`, not `setInterval`). When a claim is `waiting_for_sign_off`, the claim view shows a handler choice, limited to handlers with `can_approve_over_limit`, and a "Sign off payment" button. `playwright.config.ts` passes `UNDERCOVER_DB` through webServer `env`, which works on Windows, so the e2e tests run against their own fresh database.
+The queue view polls adaptively: every 2 seconds while any claim is `in_progress`, so statuses change as the agent works the queue, and every 30 seconds otherwise, so it notices when a run starts. It pauses while the tab is hidden (the Page Visibility API) and fetches at once when the tab is shown again. The claim view polls every 2 seconds while the claim is `in_progress`, so new steps appear as the agent works. It polls every 30 seconds while the claim is `waiting`, so it notices when the agent starts, and stops once the claim is decided or waiting for sign-off. Each poll waits for the previous one to finish (`setTimeout`, not `setInterval`). When a claim is `waiting_for_sign_off`, the claim view shows a handler choice, limited to handlers with `can_approve_over_limit`, and a "Sign off payment" button. `playwright.config.ts` passes `UNDERCOVER_DB` through webServer `env`, which works on Windows, so the e2e tests run against their own fresh database.
 
 The e2e tests in `e2e/` set up their state through the API, so no model is involved:
 
@@ -159,9 +159,9 @@ The e2e tests in `e2e/` set up their state through the API, so no model is invol
 - **Sign-off.** A claim given an approve of $1,200 shows "Waiting for sign-off". Signing off as Dana Whitfield changes it to "Decided" and shows the payment.
 
 **Success criteria**
-- [ ] `npm run e2e` passes.
-- [ ] Vitest, with fake timers, covers the sign-off form, the claim polling and the queue polling: 2 seconds while a claim is in progress, 30 seconds when idle, no fetch while the tab is hidden, and an immediate fetch when it's shown again.
-- [ ] `npm run check` passes.
+- [x] `npm run e2e` passes.
+- [x] Vitest, with fake timers, covers the sign-off form, the claim polling and the queue polling: 2 seconds while a claim is in progress, 30 seconds when idle, no fetch while the tab is hidden, and an immediate fetch when it's shown again.
+- [x] `npm run check` passes.
 
 ## Phase 6: a real run and handover
 

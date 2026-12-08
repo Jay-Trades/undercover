@@ -1,9 +1,13 @@
 import type { ClaimDetail, Policy } from "./api";
 import { label, money, time } from "./format";
+import { SignOffForm } from "./SignOffForm";
 import { StatusChip } from "./StatusChip";
 import { claimDelay, never, usePolling } from "./usePolling";
 
-function DecisionPanel({ detail }: Readonly<{ detail: ClaimDetail }>) {
+function DecisionPanel({
+  detail,
+  onSignedOff,
+}: Readonly<{ detail: ClaimDetail; onSignedOff: () => void }>) {
   const { decision, payment, sign_off: signOff } = detail;
   return (
     <section className="panel">
@@ -33,6 +37,18 @@ function DecisionPanel({ detail }: Readonly<{ detail: ClaimDetail }>) {
         </dl>
       ) : (
         <p>No decision yet.</p>
+      )}
+      {detail.status === "waiting_for_sign_off" && (
+        <>
+          <p>
+            This payout is over the approval limit, so it waits for a
+            handler&apos;s sign-off. Signing off pays it.
+          </p>
+          <SignOffForm
+            claimId={detail.claim.claim_id}
+            onSignedOff={onSignedOff}
+          />
+        </>
       )}
     </section>
   );
@@ -96,7 +112,7 @@ function PolicyPanel({ policy }: Readonly<{ policy: Policy | undefined }>) {
 }
 
 export function ClaimView({ claimId }: Readonly<{ claimId: string }>) {
-  const { data: detail } = usePolling<ClaimDetail>(
+  const { data: detail, refresh } = usePolling<ClaimDetail>(
     `/api/claims/${claimId}`,
     claimDelay,
   );
@@ -160,7 +176,7 @@ export function ClaimView({ claimId }: Readonly<{ claimId: string }>) {
           </section>
         </div>
         <div className="column">
-          <DecisionPanel detail={detail} />
+          <DecisionPanel detail={detail} onSignedOff={refresh} />
           <StepsPanel detail={detail} />
           <PolicyPanel policy={policy} />
         </div>

@@ -68,12 +68,18 @@ export const handlers: Handler[] = [
   },
 ];
 
-/** Stub fetch with replies by URL, and return the mock to inspect calls. */
+/**
+ * Stub fetch with replies by URL, and return the mock to inspect calls. A
+ * reply that's a function makes the Response, for errors.
+ */
 export function fakeApi(replies: Record<string, unknown>) {
   const fetchMock = vi.fn((url: string) => {
-    if (!(url in replies))
+    const reply = replies[url];
+    if (reply === undefined)
       return Promise.resolve(new Response("", { status: 404 }));
-    return Promise.resolve(new Response(JSON.stringify(replies[url])));
+    if (typeof reply === "function")
+      return Promise.resolve((reply as () => Response)());
+    return Promise.resolve(new Response(JSON.stringify(reply)));
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
