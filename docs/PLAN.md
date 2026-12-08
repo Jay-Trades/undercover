@@ -83,12 +83,12 @@ This phase builds the routes that change a claim:
 `pay_claim` returns 403 when the amount is over `payout_approval_limit` and there's no sign-off. It returns 409 when the claim has already been paid, which prevents duplicate payments. `decision` is limited to `approve`, `decline` or `refer`, and `payout` is 0 unless the decision is approve. The limit is read from `company.json`, not hard-coded. A reset command, `uv run -m backend.seed`, deletes and reseeds the database.
 
 **Success criteria**
-- [ ] Tests cover each status move listed under Statuses.
-- [ ] A test approves $1,200, then calls `pay_claim` with 1200. It gets 403, and no payment is recorded.
-- [ ] A test signs off with a handler who has `can_approve_over_limit`. The claim becomes `decided`, and exactly one payment of $1,200 is recorded.
-- [ ] Tests cover the failures: a second `pay_claim` returns 409, paying a declined claim returns 409, an amount that differs from the payout returns 409, a sign-off by a handler without the right returns 403, and a second decision returns 409.
-- [ ] `uv run -m backend.seed` resets every claim to `waiting`.
-- [ ] `npm run check:python` passes, with coverage at 80% or higher.
+- [x] Tests cover each status move listed under Statuses.
+- [x] A test approves $1,200, then calls `pay_claim` with 1200. It gets 403, and no payment is recorded.
+- [x] A test signs off with a handler who has `can_approve_over_limit`. The claim becomes `decided`, and exactly one payment of $1,200 is recorded.
+- [x] Tests cover the failures: a second `pay_claim` returns 409, paying a declined claim returns 409, an amount that differs from the payout returns 409, a sign-off by a handler without the right returns 403, and a second decision returns 409.
+- [x] `uv run -m backend.seed` resets every claim to `waiting`.
+- [x] `npm run check:python` passes, with coverage at 80% or higher.
 
 ## Phase 3: the UnderCover Agent
 

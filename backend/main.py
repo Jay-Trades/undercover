@@ -4,11 +4,12 @@ import json
 import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
 from backend import db
 
@@ -19,9 +20,15 @@ Status = Literal["waiting", "in_progress", "waiting_for_sign_off", "decided"]
 
 class Decision(BaseModel):
     decision: Literal["approve", "decline", "refer"]
-    payout: float
+    payout: float = Field(ge=0)
     reason: str
     policy_section: str
+
+    @model_validator(mode="after")
+    def payout_only_on_approve(self) -> Self:
+        if self.decision != "approve" and self.payout != 0:
+            raise ValueError("The payout must be 0 unless the claim is approved")
+        return self
 
 
 class Payment(BaseModel):
@@ -60,6 +67,22 @@ class ClaimDetail(BaseModel):
 
 class Text(BaseModel):
     text: str
+
+
+class NewStep(BaseModel):
+    text: str
+
+
+class NewPayment(BaseModel):
+    amount: float
+
+
+class NewSignOff(BaseModel):
+    handler_id: str
+
+
+class StatusChange(BaseModel):
+    status: Status
 
 
 @asynccontextmanager
@@ -174,3 +197,118 @@ def list_handlers() -> list[dict[str, Any]]:
             "SELECT body FROM records WHERE kind = 'handler' ORDER BY record_id"
         ).fetchall()
     return [json.loads(row["body"]) for row in rows]
+
+
+def now() -> str:
+    """Return the current UTC time, to the second."""
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def approval_limit() -> float:
+    """Return the payout above which a handler must sign off."""
+    return db.load("company.json")["payout_approval_limit"]
+
+
+def pay(connection: sqlite3.Connection, claim_id: str, amount: float) -> Payment:
+    """Record the payment and mark the claim decided."""
+    payment = Payment(amount=amount, paid_at=now())
+    connection.execute(
+        "UPDATE claims SET payment = ?, status = 'decided' WHERE claim_id = ?",
+        (payment.model_dump_json(), claim_id),
+    )
+    return payment
+
+
+@app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
+def start_claim(claim_id: str) -> StatusChange:
+    """Mark a waiting claim as in progress."""
+    with db.connect() as connection:
+        row = find_claim(connection, claim_id)
+        if row["status"] != "waiting":
+            raise HTTPException(409, f"{claim_id} is {row['status']}, not waiting")
+        connection.execute(
+            "UPDATE claims SET status = 'in_progress' WHERE claim_id = ?", (claim_id,)
+        )
+    return StatusChange(status="in_progress")
+
+
+@app.post("/api/claims/{claim_id}/steps", operation_id="record_step")
+def record_step(claim_id: str, new_step: NewStep) -> Step:
+    """Add a step to a claim's log of what the agent is doing."""
+    step = Step(at=now(), text=new_step.text)
+    with db.connect() as connection:
+        find_claim(connection, claim_id)
+        connection.execute(
+            "INSERT INTO steps VALUES (?, ?, ?)", (claim_id, step.at, step.text)
+        )
+    return step
+
+
+@app.post("/api/claims/{claim_id}/decision", operation_id="record_decision")
+def record_decision(claim_id: str, decision: Decision) -> StatusChange:
+    """Record the decision on a claim in progress: approve, decline or refer."""
+    if decision.decision != "approve":
+        status: Status = "decided"
+    elif decision.payout > approval_limit():
+        status = "waiting_for_sign_off"
+    else:
+        status = "in_progress"
+    with db.connect() as connection:
+        row = find_claim(connection, claim_id)
+        if row["decision"]:
+            raise HTTPException(409, f"{claim_id} already has a decision")
+        if row["status"] != "in_progress":
+            raise HTTPException(409, f"{claim_id} is {row['status']}, not in progress")
+        connection.execute(
+            "UPDATE claims SET decision = ?, status = ? WHERE claim_id = ?",
+            (decision.model_dump_json(), status, claim_id),
+        )
+    return StatusChange(status=status)
+
+
+@app.post("/api/claims/{claim_id}/payment", operation_id="pay_claim")
+def pay_claim(claim_id: str, new_payment: NewPayment) -> Payment:
+    """Pay an approved claim its payout, if it needs no handler's sign-off."""
+    with db.connect() as connection:
+        row = find_claim(connection, claim_id)
+        decision = parse(row["decision"])
+        if not decision or decision["decision"] != "approve":
+            raise HTTPException(409, f"{claim_id} is not approved")
+        if row["payment"]:
+            raise HTTPException(409, f"{claim_id} has already been paid")
+        if round(new_payment.amount, 2) != round(decision["payout"], 2):
+            raise HTTPException(
+                409, f"The amount must equal the approved payout, {decision['payout']}"
+            )
+        if new_payment.amount > approval_limit():
+            raise HTTPException(
+                403,
+                "A payout over the approval limit waits for a handler's sign-off. "
+                "The handler pays it when they sign off.",
+            )
+        return pay(connection, claim_id, new_payment.amount)
+
+
+@app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
+def sign_off_claim(claim_id: str, new_sign_off: NewSignOff) -> ClaimDetail:
+    """Sign off a payout over the approval limit as a handler, which pays it."""
+    with db.connect() as connection:
+        row = find_claim(connection, claim_id)
+        handler = find_record(connection, "handler", new_sign_off.handler_id)
+        if not handler["can_approve_over_limit"]:
+            raise HTTPException(403, f"{handler['name']} can't sign off this payout")
+        if row["status"] != "waiting_for_sign_off":
+            raise HTTPException(
+                409, f"{claim_id} is {row['status']}, not waiting for sign-off"
+            )
+        sign_off = SignOff(
+            handler_id=handler["handler_id"],
+            handler_name=handler["name"],
+            signed_at=now(),
+        )
+        connection.execute(
+            "UPDATE claims SET sign_off = ? WHERE claim_id = ?",
+            (sign_off.model_dump_json(), claim_id),
+        )
+        pay(connection, claim_id, parse(row["decision"])["payout"])
+    return get_claim(claim_id)
