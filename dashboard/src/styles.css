@@ -1,0 +1,301 @@
+:root {
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --midnight: #073b4c;
+  --muted: color-mix(in srgb, var(--ink) 65%, transparent);
+  --subtle: color-mix(in srgb, var(--ink) 8%, transparent);
+  --link: #0b6a8a;
+  --sea-green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+
+  color-scheme: light dark;
+  background: var(--page);
+  color: var(--ink);
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #04232e;
+    --panel: #000000;
+    --ink: #cdd8db;
+    --link: #5cc3e6;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--link);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+.mono,
+pre {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+pre {
+  margin: 0;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.topbar {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 1rem 2rem;
+  background: var(--panel);
+}
+
+.brand {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.tagline {
+  color: var(--muted);
+  font-family: "Instrument Serif", serif;
+  font-size: 1.15rem;
+  font-style: italic;
+}
+
+.topbar nav {
+  display: flex;
+  gap: 1rem;
+  margin-left: auto;
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem 2rem 3rem;
+}
+
+.panel {
+  padding: 1.25rem;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.count {
+  display: flex;
+  flex-direction: column;
+}
+
+.count-number {
+  font-size: 2rem;
+  font-weight: 500;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+tbody tr:nth-child(odd) {
+  background: var(--subtle);
+}
+
+.number {
+  text-align: right;
+}
+
+.number,
+td.mono,
+td:last-child {
+  white-space: nowrap;
+}
+
+.total td {
+  font-weight: 600;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  color: var(--midnight);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chip-waiting {
+  background: var(--cerulean);
+  color: #ffffff;
+}
+
+.chip-in_progress {
+  background: var(--marigold);
+}
+
+.chip-waiting_for_sign_off {
+  background: var(--coral);
+}
+
+.chip-decided {
+  background: var(--sea-green);
+}
+
+.claim-header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.claim-header h1 {
+  margin: 0;
+}
+
+.claim-summary {
+  font-size: 1.1rem;
+}
+
+.claim-grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1rem;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.document + .document {
+  margin-top: 1rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.steps li {
+  margin-bottom: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.step-time {
+  margin-right: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.instructions {
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  font-size: 1rem;
+}
+
+.sign-off {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+  margin-top: 1rem;
+}
+
+.sign-off label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+select,
+button {
+  padding: 0.4rem 0.8rem;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+}
+
+button {
+  background: var(--sea-green);
+  color: var(--midnight);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.error {
+  color: var(--raspberry);
+}
+
+@media (max-width: 800px) {
+  .claim-grid,
+  .counts {
+    grid-template-columns: 1fr;
+  }
+}

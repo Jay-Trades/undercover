@@ -143,8 +143,8 @@ The dashboard has three views:
 - **Instructions** (`#/instructions`). The agent's instructions as read-only text.
 
 **Success criteria**
-- [ ] Vitest tests, with `fetch` mocked, cover each view and the money formatting. `npm run check:ts` passes, with coverage at 80% or higher.
-- [ ] Checked in the browser with the Playwright MCP server: the queue shows 25 claims marked "Waiting". Clicking `CLM-1001` opens its story and documents. The Instructions link shows the instructions text. Dark mode is checked by emulating the color scheme.
+- [x] Vitest tests, with `fetch` mocked, cover each view and the money formatting. `npm run check:ts` passes, with coverage at 80% or higher.
+- [x] Checked in the browser with the Playwright MCP server: the queue shows 25 claims marked "Waiting". Clicking `CLM-1001` opens its story and documents. The Instructions link shows the instructions text. Dark mode is checked by emulating the color scheme.
 
 ## Phase 5: live steps, sign-off and end-to-end tests
 
