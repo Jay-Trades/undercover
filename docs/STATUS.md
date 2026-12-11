@@ -1,10 +1,29 @@
 # Status
 
-A hello-world skeleton with every check in place:
+The pilot is built, following `docs/PLAN.md`.
 
-- `backend/`: one route, `GET /api/health`
-- `agent/`: the entry point `run(claim_id, thread_id)`, with one tool that calls the health route
-- `dashboard/`: one page that shows whether the backend is up
-- `e2e/`: one test of that page
+## Built
 
-Nothing of UnderCover is built yet. Update this file as you build.
+- `backend/`: FastAPI on SQLite (`backend/db.py`). The database is `undercover.db`, or the path in `UNDERCOVER_DB`, and it's seeded from `data/` on first start. `data/evals/` is never read.
+  - Read routes: the claims queue, a claim in full, policies, a customer's claim history (no personal details), the policy wording, the agent's instructions (`backend/instructions.md`) and the handlers.
+  - Action routes: start a claim, record a step, record a decision, pay and sign off.
+  - The rule: a payout over $1,000 (`payout_approval_limit` in `data/company.json`) is refused by `pay_claim`. Only a handler's sign-off pays it. A claim is paid at most once.
+- `agent/`: `run(claim_id, thread_id)` marks the claim in progress, loads the instructions from the backend, and runs a LangChain agent with six tools: get the claim, the policy, the claim history and the policy wording, record the decision, and pay. Each tool call and result is logged to the claim's steps. It uses `MODEL_NAME`, or `openai/gpt-6-luna` at low effort.
+- `dashboard/`: React with hash routes, styled to `docs/BRAND.md` in light and dark.
+  - The queue (`#/`) with a count of each status. It polls every 2 seconds while a claim is in progress and every 30 seconds otherwise, and pauses in a hidden tab.
+  - A claim in full (`#/claims/CLM-1001`): the story, items, documents, policy, decision, payment and the agent's steps. It polls while the claim is in progress or waiting. A claim waiting for sign-off has a form to sign off as a handler, which pays it.
+  - The agent's instructions, read only (`#/instructions`).
+- `e2e/`: Playwright tests of the queue, a claim, the instructions, live steps and sign-off. They run their own backend on port 8001 with a fresh database (`e2e/undercover-e2e.db`) and the dashboard on 5174, so they don't touch the dev database.
+
+## Run it
+
+- `npm run dev` starts the backend on port 8000 and the dashboard on http://localhost:5173.
+- `uv run -m agent` works every waiting claim in queue order, and `uv run -m agent CLM-1001` works one claim. The backend must be running.
+- `uv run -m backend.seed` resets the database from `data/`.
+- `npm run check` runs every check.
+
+## Known limits
+
+- If the agent fails partway, the claim stays in progress. Reset it with `uv run -m backend.seed`, which resets every claim.
+- Small free models sometimes stop before recording a decision. The instructions tell the agent the claim isn't done until it has.
+- The pilot has only been run on CLM-1001 and CLM-1003, with `MODEL_NAME=openrouter/free`. The default model needs OpenRouter credit.
