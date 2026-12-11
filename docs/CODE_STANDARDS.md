@@ -6,3 +6,4 @@
 4. IMPORTANT: avoid overly defensive code. Handle exceptions only when necessary.
 5. Use uv: ALWAYS `uv run`, NEVER `python3`.
 6. TypeScript: strict mode, never `any`.
+7. Write readable code with descriptive variable names that are easy for humans to understand. For example a for loop vs list comprehension or deeply nested 1 line code. 
