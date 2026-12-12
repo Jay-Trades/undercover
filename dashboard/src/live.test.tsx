@@ -47,6 +47,26 @@ function pollQueue(claims: ClaimSummary[]) {
 }
 
 describe("queue polling", () => {
+  it("polls the claims every 2 seconds while a run is going", async () => {
+    vi.useFakeTimers();
+    const fetchMock = fakeApi({
+      "/api/claims": [summary],
+      "/api/runs/latest": {
+        run_id: 1,
+        started_at: "2026-12-11T14:05:09+00:00",
+        cap: 5,
+        todos: [],
+        summary: null,
+        finished_at: null,
+      },
+    });
+    render(<App />);
+    await wait(0);
+    const before = callsTo(fetchMock, "/api/claims");
+    await wait(FAST_MS);
+    expect(callsTo(fetchMock, "/api/claims")).toBe(before + 1);
+  });
+
   it("polls every 2 seconds while a claim is in progress", async () => {
     const calls = pollQueue([{ ...summary, status: "in_progress" }]);
     await wait(0);

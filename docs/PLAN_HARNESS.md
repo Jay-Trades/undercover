@@ -145,8 +145,12 @@ Phases 1 and 2 were committed together: removing `GET /api/policy-wording` break
 Reseed, then run `uv run -m agent --cap 5` on the default model with the backend and dashboard running.
 
 **Success criteria**
-- [ ] After `uv run -m backend.seed`, `uv run -m agent --cap 5` works five claims and finishes with a summary. Exactly 20 claims are still `waiting`.
-- [ ] Checked in the browser with the Playwright MCP server during the run: the to-do list fills in and items are ticked off. Afterwards each of the five claims shows its steps and what the agent read.
-- [ ] `docs/SPEC.md` moves the claims manual out of "Not for now". `docs/TECH_STACK.md` names the default model and the middleware. `docs/STATUS.md` describes the harness, the new commands and the known limits.
-- [ ] `docs/system_design.md` records the steps and the decisions above.
-- [ ] `npm run check` passes, and the results are reported.
+- [x] After `uv run -m backend.seed`, `uv run -m agent --cap 5` works five claims and finishes with a summary. Exactly 20 claims are still `waiting`.
+- [x] Checked in the browser with the Playwright MCP server during the run: the to-do list fills in and items are ticked off. Afterwards each of the five claims shows its steps and what the agent read.
+- [x] `docs/SPEC.md` moves the claims manual out of "Not for now". `docs/TECH_STACK.md` names the default model and the middleware. `docs/STATUS.md` describes the harness, the new commands and the known limits.
+- [x] `docs/system_design.md` records the steps and the decisions above.
+- [x] `npm run check` passes, and the results are reported.
+
+The run on DeepSeek V4.1 Flash took about three minutes. The queue agent planned CLM-1001, CLM-1004, CLM-1013, CLM-1019 and CLM-1023, and worked them in that order: three approved ($420, $186 and $61, all paid), one declined, and CLM-1019 referred as the customer's third claim in 12 months, using manual section 9. No claim failed, so no retries were needed. The 20 other claims stayed `waiting`.
+
+Two fixes came out of the run. The queue table polled every 30 seconds between claims, so it lagged behind the to-do list. It now polls every 2 seconds while a run is going. The summary was written in markdown, which the dashboard shows as raw text, so the queue instructions now ask for plain text.

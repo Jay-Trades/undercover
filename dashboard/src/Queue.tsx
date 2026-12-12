@@ -1,20 +1,28 @@
-import type { ClaimSummary } from "./api";
+import { useCallback } from "react";
+import type { ClaimSummary, Run } from "./api";
 import { label, money, STATUS_LABELS, STATUSES } from "./format";
 import { RunPanel } from "./RunPanel";
 import { StatusChip } from "./StatusChip";
-import { queueDelay, usePolling } from "./usePolling";
+import { FAST_MS, queueDelay, runDelay, usePolling } from "./usePolling";
 
 export function Queue() {
+  const { data: run } = usePolling<Run>("/api/runs/latest", runDelay);
+  // While a run is going, claims start and finish between polls, so poll fast.
+  const running = run?.finished_at === null;
+  const claimsDelay = useCallback(
+    (claims: ClaimSummary[]) => (running ? FAST_MS : queueDelay(claims)),
+    [running],
+  );
   const { data: claims } = usePolling<ClaimSummary[]>(
     "/api/claims",
-    queueDelay,
+    claimsDelay,
   );
   if (!claims) return <p>Loading the queue</p>;
 
   return (
     <section>
       <h1>Claims queue</h1>
-      <RunPanel />
+      <RunPanel run={run} />
       <ul className="counts">
         {STATUSES.map((status) => (
           <li key={status} className={`panel count count-${status}`}>

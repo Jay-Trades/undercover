@@ -1,10 +1,8 @@
 import type { Run } from "./api";
 import { time, TODO_LABELS } from "./format";
-import { runDelay, usePolling } from "./usePolling";
 
 /** The latest queue run: its cap, its to-do list and, once finished, its summary. */
-export function RunPanel() {
-  const { data: run } = usePolling<Run>("/api/runs/latest", runDelay);
+export function RunPanel({ run }: Readonly<{ run: Run | undefined }>) {
   if (!run)
     return (
       <section className="panel spaced">
