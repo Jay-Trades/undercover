@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getJson, type ClaimDetail, type ClaimSummary } from "./api";
+import { getJson, type ClaimDetail, type ClaimSummary, type Run } from "./api";
 
 export const FAST_MS = 2000;
 export const IDLE_MS = 30000;
@@ -16,6 +16,11 @@ export function claimDelay(detail: ClaimDetail): number | null {
   if (detail.status === "in_progress") return FAST_MS;
   if (detail.status === "waiting") return IDLE_MS;
   return null;
+}
+
+/** Poll fast while a run is going, so its to-do list fills in, and slowly after. */
+export function runDelay(run: Run): number {
+  return run.finished_at ? IDLE_MS : FAST_MS;
 }
 
 export function never(): null {

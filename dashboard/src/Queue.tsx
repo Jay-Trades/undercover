@@ -1,5 +1,6 @@
 import type { ClaimSummary } from "./api";
 import { label, money, STATUS_LABELS, STATUSES } from "./format";
+import { RunPanel } from "./RunPanel";
 import { StatusChip } from "./StatusChip";
 import { queueDelay, usePolling } from "./usePolling";
 
@@ -13,6 +14,7 @@ export function Queue() {
   return (
     <section>
       <h1>Claims queue</h1>
+      <RunPanel />
       <ul className="counts">
         {STATUSES.map((status) => (
           <li key={status} className={`panel count count-${status}`}>

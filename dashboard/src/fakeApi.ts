@@ -8,6 +8,7 @@ export const summary: ClaimSummary = {
   amount_claimed: 420,
   status: "waiting",
   decision: null,
+  attempts: 0,
 };
 
 export const detail: ClaimDetail = {

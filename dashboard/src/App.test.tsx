@@ -88,12 +88,16 @@ describe("claim", () => {
 
 describe("instructions", () => {
   it("shows the agent's instructions", async () => {
-    fakeApi({ "/api/instructions": { text: "You are the UnderCover Agent." } });
+    fakeApi({
+      "/api/instructions/queue": { text: "Run the queue." },
+      "/api/instructions/claim": { text: "Work a claim." },
+    });
     window.location.hash = "#/instructions";
     render(<App />);
-    expect(
-      await screen.findByText("You are the UnderCover Agent."),
-    ).toBeDefined();
+    expect(await screen.findByText("Run the queue.")).toBeDefined();
+    expect(await screen.findByText("Work a claim.")).toBeDefined();
+    expect(screen.getByText("Running the queue")).toBeDefined();
+    expect(screen.getByText("Working a claim")).toBeDefined();
   });
 });
 
@@ -101,7 +105,7 @@ describe("navigation", () => {
   it("follows the hash", async () => {
     fakeApi({
       "/api/claims": [summary],
-      "/api/instructions": { text: "The instructions" },
+      "/api/instructions/queue": { text: "The instructions" },
     });
     render(<App />);
     expect(await screen.findByText("Claims queue")).toBeDefined();

@@ -129,16 +129,16 @@ Phases 1 and 2 were committed together: removing `GET /api/policy-wording` break
 
 ## Phase 4: dashboard
 
-- **Queue** (`#/`): a "Current run" panel above the table, with the cap, each to-do item and its status, and the summary once the run has finished. It updates with the queue's polling. No run yet shows "No runs yet". The new status gets a count and a chip, "Left for a handler", in Coral.
+- **Queue** (`#/`): a "Current run" panel above the table, with the cap, each to-do item and its status, and the summary once the run has finished. It updates with the queue's polling. No run yet shows "No runs yet". The new status gets a count and a chip, "Left for a handler", in Raspberry (Coral is already the sign-off chip).
 - **Claim** (`#/claims/{id}`): a "What the agent read" list, made from the steps that start with `Read `. A claim left for a handler shows the reason from its last step.
 - **Instructions** (`#/instructions`): two panels, "Running the queue" and "Working a claim".
 
 **Success criteria**
-- [ ] Vitest, with `fetch` mocked, covers the run panel (no run, in progress, finished), the new status, the reading list and both instruction panels. `npm run check:ts` passes with coverage at 80% or higher.
-- [ ] E2e: a run created and given a to-do list through the API shows on the queue page, and an item ticked off later changes without a reload.
-- [ ] E2e: a claim with `Read` steps shows them under "What the agent read".
-- [ ] E2e: the instructions page shows both sets of instructions.
-- [ ] `npm run check` passes.
+- [x] Vitest, with `fetch` mocked, covers the run panel (no run, in progress, finished), the new status, the reading list and both instruction panels. `npm run check:ts` passes with coverage at 80% or higher.
+- [x] E2e: a run created and given a to-do list through the API shows on the queue page, and an item ticked off later changes without a reload.
+- [x] E2e: a claim with `Read` steps shows them under "What the agent read".
+- [x] E2e: the instructions page shows both sets of instructions.
+- [x] `npm run check` passes.
 
 ## Phase 5: a real run and handover
 

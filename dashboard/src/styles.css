@@ -114,7 +114,7 @@ main {
 
 .counts {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 1rem;
   margin: 0 0 1rem;
   padding: 0;
@@ -188,6 +188,11 @@ td:last-child {
 
 .chip-waiting_for_sign_off {
   background: var(--coral);
+}
+
+.chip-needs_handler {
+  background: var(--raspberry);
+  color: #ffffff;
 }
 
 .chip-decided {
@@ -298,4 +303,30 @@ button {
   .counts {
     grid-template-columns: 1fr;
   }
+}
+
+.todos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+}
+
+.todo-completed span:first-child {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.summary {
+  white-space: pre-wrap;
+}
+
+.spaced {
+  margin-bottom: 1rem;
 }

@@ -6,6 +6,7 @@ The pilot is built, following `docs/PLAN.md`. The harness is being built, follow
 
 - Phases 1 and 2: the backend stores queue runs (`/api/runs`), serves the wording and the manual a section at a time (`/api/documents/{document}/sections`), and puts a failed claim back in the queue or leaves it for a handler (`/api/claims/{id}/release`, new status `needs_handler`). The instructions are split into `backend/instructions/claim.md` and `queue.md`. `agent/main.py` is now the claim agent, with `work_claim(claim_id)`, retry and call-limit middleware, and DeepSeek V4.1 Flash as the default model.
 - Phase 3: `agent/queue_agent.py` is the queue agent. `run_queue(cap)` starts a run, plans a to-do list, hands each claim to `work_claim`, enforces the cap in code, checks for missed claims and saves the summary. `uv run -m agent` runs the whole queue, `uv run -m agent --cap 5` caps it, and `uv run -m agent CLM-1001` works one claim.
+- Phase 4: the queue page shows the latest run's to-do list and summary, polling every 2 seconds while the run is going. Claims left for a handler get a Raspberry chip. The claim page lists what the agent read. The instructions page shows the queue and claim instructions.
 
 ## Built
 

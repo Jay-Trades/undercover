@@ -1,5 +1,9 @@
 export type Status =
-  "waiting" | "in_progress" | "waiting_for_sign_off" | "decided";
+  | "waiting"
+  | "in_progress"
+  | "waiting_for_sign_off"
+  | "decided"
+  | "needs_handler";
 
 export interface Decision {
   decision: "approve" | "decline" | "refer";
@@ -15,6 +19,7 @@ export interface ClaimSummary {
   amount_claimed: number;
   status: Status;
   decision: Decision | null;
+  attempts: number;
 }
 
 export interface Item {
@@ -87,6 +92,23 @@ export interface Handler {
   name: string;
   role: string;
   can_approve_over_limit: boolean;
+}
+
+export type TodoStatus =
+  "pending" | "in_progress" | "completed" | "needs_handler";
+
+export interface Todo {
+  text: string;
+  status: TodoStatus;
+}
+
+export interface Run {
+  run_id: number;
+  started_at: string;
+  cap: number | null;
+  todos: Todo[];
+  summary: string | null;
+  finished_at: string | null;
 }
 
 export interface Text {

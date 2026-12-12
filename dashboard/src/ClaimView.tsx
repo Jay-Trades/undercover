@@ -38,6 +38,12 @@ function DecisionPanel({
       ) : (
         <p>No decision yet.</p>
       )}
+      {detail.status === "needs_handler" && (
+        <p>
+          The agent couldn&apos;t finish this claim, so it&apos;s left for a
+          handler. {detail.steps.at(-1)?.text}
+        </p>
+      )}
       {detail.status === "waiting_for_sign_off" && (
         <>
           <p>
@@ -70,6 +76,22 @@ function StepsPanel({ detail }: Readonly<{ detail: ClaimDetail }>) {
           ))}
         </ol>
       )}
+    </section>
+  );
+}
+
+/** The sections of the wording and the manual the agent read, from its steps. */
+function ReadingPanel({ detail }: Readonly<{ detail: ClaimDetail }>) {
+  const reads = detail.steps.filter((step) => step.text.startsWith("Read "));
+  if (reads.length === 0) return null;
+  return (
+    <section className="panel">
+      <h2>What the agent read</h2>
+      <ul>
+        {reads.map((step, index) => (
+          <li key={index}>{step.text.slice("Read ".length)}</li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -177,6 +199,7 @@ export function ClaimView({ claimId }: Readonly<{ claimId: string }>) {
         </div>
         <div className="column">
           <DecisionPanel detail={detail} onSignedOff={refresh} />
+          <ReadingPanel detail={detail} />
           <StepsPanel detail={detail} />
           <PolicyPanel policy={policy} />
         </div>
