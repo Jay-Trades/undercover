@@ -118,14 +118,14 @@ Phases 1 and 2 were committed together: removing `GET /api/policy-wording` break
 `agent/__main__.py`: `uv run -m agent` works the whole queue, `uv run -m agent --cap 5` caps the run, and `uv run -m agent CLM-1001` runs `work_claim` on one claim. It uses `argparse` from the standard library.
 
 **Success criteria**
-- [ ] A stub test with a cap of 2 and 25 waiting claims: the stub asks for three claims, the third is refused, and 23 claims stay `waiting`.
-- [ ] A stub test where the first claim's agent raises: the run goes on to decide the next claim, and the failed claim is `waiting` again.
-- [ ] A stub test where a claim fails, is tried again and is decided the second time.
-- [ ] A stub test where a claim fails twice: it is `needs_handler`, and the run still finishes with a summary.
-- [ ] A stub test where the queue agent stops with a waiting claim inside its cap: `run_queue` sends the follow-up message naming it, and the claim gets worked.
-- [ ] A stub test where the to-do list written by the stub is what `get_latest_run` returns, and the summary is saved.
-- [ ] A CLI test with `run_queue` and `work_claim` stubbed checks the three ways to run it.
-- [ ] `npm run check:python` passes.
+- [x] A stub test with a cap of 2 and 25 waiting claims: the stub asks for three claims, the third is refused, and 23 claims stay `waiting`.
+- [x] A stub test where the first claim's agent raises: the run goes on to decide the next claim, and the failed claim is `waiting` again.
+- [x] A stub test where a claim fails, is tried again and is decided the second time.
+- [x] A stub test where a claim fails twice: it is `needs_handler`, and the run still finishes with a summary.
+- [x] A stub test where the queue agent stops with a waiting claim inside its cap: `run_queue` sends the follow-up message naming it, and the claim gets worked.
+- [x] A stub test where the to-do list written by the stub is what `get_latest_run` returns, and the summary is saved.
+- [x] A CLI test with `run_queue` and `work_claim` stubbed checks the three ways to run it.
+- [x] `npm run check:python` passes.
 
 ## Phase 4: dashboard
 

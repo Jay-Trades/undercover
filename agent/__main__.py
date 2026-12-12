@@ -1,21 +1,22 @@
-"""Work the queue: `uv run -m agent`, or one claim: `uv run -m agent CLM-1001`."""
+"""Run the agent: `uv run -m agent [--cap 5]` or `uv run -m agent CLM-1001`."""
 
+import argparse
 import sys
 
-from agent.main import backend, work_claim
+from agent.main import work_claim
+from agent.queue_agent import run_queue
 
 
-def main(claim_ids: list[str]) -> None:
-    """Work the given claims, or every waiting claim in queue order."""
-    if not claim_ids:
-        with backend() as client:
-            claims = client.get("/api/claims").json()
-        claim_ids = [
-            claim["claim_id"] for claim in claims if claim["status"] == "waiting"
-        ]
-    for claim_id in claim_ids:
-        print(f"{claim_id}: working")
-        print(work_claim(claim_id))
+def main(arguments: list[str]) -> None:
+    """Work one named claim, or run the queue agent with an optional cap."""
+    parser = argparse.ArgumentParser(prog="uv run -m agent")
+    parser.add_argument("claim_id", nargs="?", help="work this one claim")
+    parser.add_argument("--cap", type=int, help="work at most this many claims")
+    options = parser.parse_args(arguments)
+    if options.claim_id:
+        print(work_claim(options.claim_id))
+    else:
+        print(run_queue(options.cap))
 
 
 if __name__ == "__main__":

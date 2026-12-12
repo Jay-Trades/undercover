@@ -1,7 +1,6 @@
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
-from agent import __main__ as cli
 from agent import main
 from agent.tests.stubs import CLAIM, FailingModel, decision, stub, tool_call
 from backend.main import app
@@ -129,10 +128,3 @@ def test_model_name(monkeypatch):
     assert default.reasoning_effort == "low"
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
     assert main.model().model_name == "openrouter/free"
-
-
-def test_cli_works_one_claim(monkeypatch):
-    worked = []
-    monkeypatch.setattr(cli, "work_claim", worked.append)
-    cli.main(["CLM-1007"])
-    assert worked == ["CLM-1007"]

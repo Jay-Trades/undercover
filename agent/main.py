@@ -29,6 +29,7 @@ STEP_LENGTH = 300
 RETRIES = 2
 RETRY_DELAY = 2.0
 CLAIM_CALL_LIMIT = 25
+RECURSION_LIMIT = 500
 
 Document = Literal["policy_wording", "claims_manual"]
 
@@ -191,7 +192,10 @@ def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
         reply = ""
         updates = agent.stream(
             {"messages": [{"role": "user", "content": f"Claim {claim_id}"}]},
-            config={"configurable": {"thread_id": thread_id}},
+            config={
+                "configurable": {"thread_id": thread_id},
+                "recursion_limit": RECURSION_LIMIT,
+            },
             stream_mode="updates",
         )
         for update in updates:

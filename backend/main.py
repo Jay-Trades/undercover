@@ -56,6 +56,7 @@ class ClaimSummary(BaseModel):
     amount_claimed: float
     status: Status
     decision: Decision | None
+    attempts: int
 
 
 class ClaimDetail(BaseModel):
@@ -147,6 +148,7 @@ def list_claims() -> list[ClaimSummary]:
                 amount_claimed=claim["amount_claimed"],
                 status=row["status"],
                 decision=parse(row["decision"]),
+                attempts=row["attempts"],
             )
         )
     return summaries
