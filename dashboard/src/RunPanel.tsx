@@ -11,26 +11,44 @@ export function RunPanel({ run }: Readonly<{ run: Run | undefined }>) {
       </section>
     );
 
+  const done = run.todos.filter((todo) => todo.status === "completed").length;
   return (
     <section className="panel spaced">
-      <h2>{run.finished_at ? "Last run" : "Current run"}</h2>
-      <p className="meta">
-        Started at <span className="mono">{time(run.started_at)}</span>,{" "}
-        {run.cap === null ? "no cap" : `capped at ${String(run.cap)} claims`}
-      </p>
+      <div className="run-header">
+        <h2>{run.finished_at ? "Last run" : "Current run"}</h2>
+        <span className="meta">
+          Started at <span className="mono">{time(run.started_at)}</span>,{" "}
+          {run.cap === null ? "no cap" : `capped at ${String(run.cap)} claims`}
+        </span>
+      </div>
+      <div className="run-label">
+        <h3>To-do list</h3>
+        {run.todos.length > 0 && (
+          <span className="meta">
+            {done} of {run.todos.length} done
+          </span>
+        )}
+      </div>
       {run.todos.length === 0 ? (
         <p>The agent is planning its to-do list.</p>
       ) : (
-        <ul className="todos">
+        <ol className="todos">
           {run.todos.map((todo) => (
             <li key={todo.text} className={`todo-${todo.status}`}>
-              <span>{todo.text}</span>
-              <span className="meta">{TODO_LABELS[todo.status]}</span>
+              <span className="todo-text">{todo.text}</span>
+              <span className={`chip chip-todo-${todo.status}`}>
+                {TODO_LABELS[todo.status]}
+              </span>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
-      {run.summary && <p className="summary">{run.summary}</p>}
+      {run.summary && (
+        <>
+          <h3>Summary</h3>
+          <p className="summary">{run.summary}</p>
+        </>
+      )}
     </section>
   );
 }

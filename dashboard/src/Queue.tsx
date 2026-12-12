@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import type { ClaimSummary, Run } from "./api";
-import { label, money, STATUS_LABELS, STATUSES } from "./format";
+import { label, money, STATUSES } from "./format";
 import { RunPanel } from "./RunPanel";
 import { StatusChip } from "./StatusChip";
 import { FAST_MS, queueDelay, runDelay, usePolling } from "./usePolling";
@@ -29,7 +29,7 @@ export function Queue() {
             <span className="count-number mono">
               {claims.filter((claim) => claim.status === status).length}
             </span>
-            <span>{STATUS_LABELS[status]}</span>
+            <StatusChip status={status} />
           </li>
         ))}
       </ul>

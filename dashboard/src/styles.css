@@ -305,25 +305,92 @@ button {
   }
 }
 
+.count {
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+
+.run-header,
+.run-label {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.run-header h2,
+.run-label h3 {
+  margin: 0;
+}
+
+.run-label {
+  margin: 1rem 0 0.5rem;
+}
+
 .todos {
   margin: 0;
   padding: 0;
   list-style: none;
+  border: 1px solid var(--subtle);
+  border-radius: 8px;
+  counter-reset: todo;
 }
 
 .todos li {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.3rem 0;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  counter-increment: todo;
 }
 
-.todo-completed span:first-child {
+.todos li + li {
+  border-top: 1px solid var(--subtle);
+}
+
+.todos li::before {
+  content: counter(todo);
+  min-width: 1.5rem;
   color: var(--muted);
-  text-decoration: line-through;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+.todo-text {
+  flex: 1;
+}
+
+.todo-completed .todo-text {
+  color: var(--muted);
+}
+
+.todo-in_progress {
+  background: color-mix(in srgb, var(--marigold) 12%, transparent);
+}
+
+.chip-todo-pending {
+  background: var(--subtle);
+  color: var(--ink);
+}
+
+.chip-todo-in_progress {
+  background: var(--marigold);
+}
+
+.chip-todo-completed {
+  background: var(--sea-green);
+}
+
+.chip-todo-needs_handler {
+  background: var(--raspberry);
+  color: #ffffff;
 }
 
 .summary {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--cerulean);
+  border-radius: 4px;
+  background: var(--subtle);
   white-space: pre-wrap;
 }
 
