@@ -1,7 +1,11 @@
-"""Stub models that give scripted replies in place of a real model."""
+"""Test helpers: stub models with scripted replies, and the backend in process."""
 
+from fastapi.testclient import TestClient
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
+
+from agent import backend_client, llm
+from backend.main import app
 
 CLAIM = "CLM-1001"
 
@@ -38,3 +42,10 @@ def decision(payout: float, claim_id: str = CLAIM) -> dict:
 
 def stub(replies: list[AIMessage]) -> StubModel:
     return StubModel(messages=iter(replies))
+
+
+def use_test_backend(monkeypatch) -> TestClient:
+    """Point the agents at the backend in process, with no wait between retries."""
+    monkeypatch.setattr(backend_client, "client", lambda: TestClient(app))
+    monkeypatch.setattr(llm, "RETRY_DELAY", 0)
+    return TestClient(app)

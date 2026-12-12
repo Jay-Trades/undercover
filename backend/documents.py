@@ -1,6 +1,8 @@
-"""The policy wording and the claims manual, read a section at a time."""
+"""The documents the agents read: the policy wording and the claims manual, a
+section at a time, and the agents' own instructions."""
 
 import re
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -10,6 +12,8 @@ from backend import db
 
 Document = Literal["policy_wording", "claims_manual"]
 
+INSTRUCTIONS = Path(__file__).parent / "instructions"
+
 FILES = {"policy_wording": "policy_wording.md", "claims_manual": "claims_manual.md"}
 
 router = APIRouter()
@@ -18,6 +22,10 @@ router = APIRouter()
 class Heading(BaseModel):
     number: int
     heading: str
+
+
+class Text(BaseModel):
+    text: str
 
 
 class Section(BaseModel):
@@ -61,3 +69,9 @@ def read_section(document: Document, number: int) -> Section:
         if section.number == number:
             return section
     raise HTTPException(404, f"No section {number} in {document}")
+
+
+@router.get("/api/instructions/{agent}", operation_id="get_instructions")
+def get_instructions(agent: Literal["queue", "claim"]) -> Text:
+    """Get the instructions for running the queue or for working a claim."""
+    return Text(text=(INSTRUCTIONS / f"{agent}.md").read_text(encoding="utf-8"))

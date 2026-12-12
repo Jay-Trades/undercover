@@ -3,16 +3,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
 
 from agent import __main__ as cli
-from agent import main, queue_agent
-from agent.tests.stubs import FailingModel, stub, tool_call
-from backend.main import app
-
-
-def use_test_backend(monkeypatch) -> TestClient:
-    monkeypatch.setattr(main, "backend", lambda: TestClient(app))
-    monkeypatch.setattr(queue_agent, "backend", lambda: TestClient(app))
-    monkeypatch.setattr(main, "RETRY_DELAY", 0)
-    return TestClient(app)
+from agent import claim_agent, queue_agent
+from agent.tests.stubs import FailingModel, stub, tool_call, use_test_backend
 
 
 def declines(claim_id: str) -> BaseChatModel:
@@ -34,9 +26,9 @@ def fails() -> BaseChatModel:
 
 def use_claim_agents(monkeypatch, models: dict[str, list[BaseChatModel]]) -> None:
     """Give each claim its next scripted claim agent, in the order worked."""
-    real_work_claim = main.work_claim
+    real_work_claim = claim_agent.work_claim
     monkeypatch.setattr(
-        main,
+        claim_agent,
         "work_claim",
         lambda claim_id: real_work_claim(claim_id, models[claim_id].pop(0)),
     )

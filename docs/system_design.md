@@ -62,3 +62,33 @@ flowchart LR
 
 - If the whole process is killed (not just one claim failing), the claim it was working stays in progress. `uv run -m backend.seed` resets it.
 - If the model provider fails for the queue agent itself after its retries, the run stops without a summary. Claims already worked are fine, and the next run picks up the rest.
+
+## Restructure: one job per module (after the harness)
+
+### What was wrong
+
+- `agent/main.py` did six jobs: config and the model, the HTTP client, the claim agent's seven tools, step logging, the agent loop, and failure handling. The queue agent imported its helpers (`backend`, `call`, `describe`, `model`, `retries`) and its constants, so the tests had to patch `backend` in two modules.
+- The streaming loop was written twice, once in each agent.
+- `backend/main.py` held the app, the claim routes, the record routes, the instructions route and every model, while runs and documents already had their own routers. `sign_off_claim` called the `get_claim` route function.
+- There were no circular imports, before or after. The real problem was one module that everything leaned on.
+
+### Why it happened
+
+The pilot put the whole agent in `agent/main.py` at 149 lines, which was fine for one agent. The harness plan said "`agent/main.py` becomes the claim agent", and the queue agent was added next to it, importing from it. The rules we had pushed that way: "follow the repo's existing patterns", "keep diffs small, suggest refactors separately" and "no new layers". The only structure checks were size limits (400 lines a file), and 249 lines passed. Nothing said one job per module, or what `main.py` may hold.
+
+### What we changed
+
+```mermaid
+flowchart TD
+    CLI[__main__.py] --> QA[queue_agent.py] & CA[claim_agent.py]
+    QA --> QT[queue_tools.py] --> CA
+    CA --> CT[claim_tools.py]
+    QA & CA --> S[steps.py] & L[llm.py]
+    QT & CT & QA & CA --> API[backend_client.py]
+```
+
+- The agent is split by job. Imports point one way: the command line, then the agents, then the tools, then the shared clients. Modules import a module (`from agent import backend_client`, then `backend_client.client()`), so the tests patch one place.
+- One `steps.stream()` runs either agent, with a callback for where each step goes: the claim's log, or the terminal.
+- The backend has one router per resource (`claims.py`, `records.py`, `documents.py`, `runs.py`), and `main.py` only builds the app. A shared `claim_detail()` helper replaces the route calling a route.
+- The dashboard's claim page panels moved to `ClaimPanels.tsx`.
+- The rules that would have stopped this are now in `docs/CODE_STANDARDS.md` (Structure) and `docs/PROCESS.md` (a structure check on every phase).

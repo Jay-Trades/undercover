@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from agent.main import work_claim
+from agent.claim_agent import work_claim
 from agent.queue_agent import run_queue
 
 
