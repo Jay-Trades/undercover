@@ -4,18 +4,20 @@ import json
 import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, Self
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
-from backend import db
+from backend import db, documents, runs
 
-INSTRUCTIONS = Path(__file__).parent / "instructions.md"
+INSTRUCTIONS = Path(__file__).parent / "instructions"
+MAX_ATTEMPTS = 2
 
-Status = Literal["waiting", "in_progress", "waiting_for_sign_off", "decided"]
+Status = Literal[
+    "waiting", "in_progress", "waiting_for_sign_off", "decided", "needs_handler"
+]
 
 
 class Decision(BaseModel):
@@ -85,6 +87,10 @@ class StatusChange(BaseModel):
     status: Status
 
 
+class Release(BaseModel):
+    reason: str
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     db.ensure_seeded()
@@ -92,6 +98,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="UnderCover", lifespan=lifespan)
+app.include_router(runs.router)
+app.include_router(documents.router)
 
 
 def parse(value: str | None) -> Any:
@@ -177,16 +185,10 @@ def get_claim_history(customer_id: str) -> list[dict[str, Any]]:
     return customer["previous_claims"]
 
 
-@app.get("/api/policy-wording", operation_id="get_policy_wording")
-def get_policy_wording() -> Text:
-    """Get the policy wording, the contract that decisions follow."""
-    return Text(text=(db.DATA / "policy_wording.md").read_text(encoding="utf-8"))
-
-
-@app.get("/api/instructions", operation_id="get_instructions")
-def get_instructions() -> Text:
-    """Get the UnderCover Agent's instructions."""
-    return Text(text=INSTRUCTIONS.read_text(encoding="utf-8"))
+@app.get("/api/instructions/{agent}", operation_id="get_instructions")
+def get_instructions(agent: Literal["queue", "claim"]) -> Text:
+    """Get the instructions for running the queue or for working a claim."""
+    return Text(text=(INSTRUCTIONS / f"{agent}.md").read_text(encoding="utf-8"))
 
 
 @app.get("/api/handlers", operation_id="list_handlers")
@@ -199,11 +201,6 @@ def list_handlers() -> list[dict[str, Any]]:
     return [json.loads(row["body"]) for row in rows]
 
 
-def now() -> str:
-    """Return the current UTC time, to the second."""
-    return datetime.now(UTC).isoformat(timespec="seconds")
-
-
 def approval_limit() -> float:
     """Return the payout above which a handler must sign off."""
     return db.load("company.json")["payout_approval_limit"]
@@ -211,7 +208,7 @@ def approval_limit() -> float:
 
 def pay(connection: sqlite3.Connection, claim_id: str, amount: float) -> Payment:
     """Record the payment and mark the claim decided."""
-    payment = Payment(amount=amount, paid_at=now())
+    payment = Payment(amount=amount, paid_at=db.now())
     connection.execute(
         "UPDATE claims SET payment = ?, status = 'decided' WHERE claim_id = ?",
         (payment.model_dump_json(), claim_id),
@@ -232,16 +229,42 @@ def start_claim(claim_id: str) -> StatusChange:
     return StatusChange(status="in_progress")
 
 
+def add_step(connection: sqlite3.Connection, claim_id: str, text: str) -> Step:
+    """Append a step to a claim's log."""
+    step = Step(at=db.now(), text=text)
+    connection.execute(
+        "INSERT INTO steps VALUES (?, ?, ?)", (claim_id, step.at, step.text)
+    )
+    return step
+
+
 @app.post("/api/claims/{claim_id}/steps", operation_id="record_step")
 def record_step(claim_id: str, new_step: NewStep) -> Step:
     """Add a step to a claim's log of what the agent is doing."""
-    step = Step(at=now(), text=new_step.text)
     with db.connect() as connection:
         find_claim(connection, claim_id)
+        return add_step(connection, claim_id, new_step.text)
+
+
+@app.post("/api/claims/{claim_id}/release", operation_id="release_claim")
+def release_claim(claim_id: str, release: Release) -> StatusChange:
+    """Put a failed claim back in the queue, or leave it for a handler."""
+    with db.connect() as connection:
+        row = find_claim(connection, claim_id)
+        if row["status"] != "in_progress":
+            raise HTTPException(409, f"{claim_id} is {row['status']}, not in progress")
+        attempts = row["attempts"] + 1
+        retry = attempts < MAX_ATTEMPTS and not row["decision"]
+        status: Status = "waiting" if retry else "needs_handler"
         connection.execute(
-            "INSERT INTO steps VALUES (?, ?, ?)", (claim_id, step.at, step.text)
+            "UPDATE claims SET status = ?, attempts = ? WHERE claim_id = ?",
+            (status, attempts, claim_id),
         )
-    return step
+        outcome = "back in the queue" if retry else "left for a handler"
+        add_step(
+            connection, claim_id, f"Failed: {release.reason} The claim is {outcome}."
+        )
+    return StatusChange(status=status)
 
 
 @app.post("/api/claims/{claim_id}/decision", operation_id="record_decision")
@@ -304,7 +327,7 @@ def sign_off_claim(claim_id: str, new_sign_off: NewSignOff) -> ClaimDetail:
         sign_off = SignOff(
             handler_id=handler["handler_id"],
             handler_name=handler["name"],
-            signed_at=now(),
+            signed_at=db.now(),
         )
         connection.execute(
             "UPDATE claims SET sign_off = ? WHERE claim_id = ?",

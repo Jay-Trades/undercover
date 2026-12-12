@@ -1,9 +1,8 @@
 """Work the queue: `uv run -m agent`, or one claim: `uv run -m agent CLM-1001`."""
 
 import sys
-import uuid
 
-from agent.main import backend, run
+from agent.main import backend, work_claim
 
 
 def main(claim_ids: list[str]) -> None:
@@ -16,7 +15,7 @@ def main(claim_ids: list[str]) -> None:
         ]
     for claim_id in claim_ids:
         print(f"{claim_id}: working")
-        print(f"{claim_id}: {run(claim_id, str(uuid.uuid4()))}")
+        print(work_claim(claim_id))
 
 
 if __name__ == "__main__":

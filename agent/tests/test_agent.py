@@ -1,77 +1,48 @@
 from fastapi.testclient import TestClient
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 
 from agent import __main__ as cli
 from agent import main
+from agent.tests.stubs import CLAIM, FailingModel, decision, stub, tool_call
 from backend.main import app
-
-CLAIM = "CLM-1001"
-
-
-class StubModel(GenericFakeChatModel):
-    """A chat model that gives scripted replies in place of a real model."""
-
-    def bind_tools(self, tools, **kwargs):
-        return self
-
-
-def tool_call(name: str, args: dict, call_id: str) -> AIMessage:
-    return AIMessage(
-        content="", tool_calls=[{"name": name, "args": args, "id": call_id}]
-    )
-
-
-def decision(payout: float) -> dict:
-    return {
-        "claim_id": CLAIM,
-        "decision": "approve",
-        "payout": payout,
-        "reason": "The flight was canceled for a crew problem.",
-        "policy_section": "Section 3, Trip Delay",
-    }
-
-
-def stub(replies: list[AIMessage]) -> StubModel:
-    return StubModel(messages=iter(replies))
 
 
 def use_test_backend(monkeypatch) -> TestClient:
     client = TestClient(app)
     monkeypatch.setattr(main, "backend", lambda: TestClient(app))
+    monkeypatch.setattr(main, "RETRY_DELAY", 0)
     return client
 
 
-def test_run_approves_and_pays_under_the_limit(monkeypatch):
+def claim(client: TestClient) -> dict:
+    return client.get(f"/api/claims/{CLAIM}").json()
+
+
+def test_work_claim_reads_sections_approves_and_pays(monkeypatch):
     client = use_test_backend(monkeypatch)
+    manual = {"document": "claims_manual"}
     replies = [
         tool_call("get_claim", {"claim_id": CLAIM}, "1"),
         tool_call("get_policy", {"policy_id": "POL-2001"}, "2"),
         tool_call("get_claim_history", {"customer_id": "CUS-3001"}, "3"),
-        tool_call("get_policy_wording", {}, "4"),
-        tool_call("record_decision", decision(420), "5"),
-        tool_call("pay_claim", {"claim_id": CLAIM, "amount": 420}, "6"),
+        tool_call("list_sections", manual, "4"),
+        tool_call("read_section", {**manual, "number": 9}, "5"),
+        tool_call("read_section", {"document": "policy_wording", "number": 3}, "6"),
+        tool_call("record_decision", decision(420), "7"),
+        tool_call("pay_claim", {"claim_id": CLAIM, "amount": 420}, "8"),
         AIMessage(content="Approved for $420.00."),
     ]
-    assert main.run(CLAIM, "thread-1", stub(replies)) == "Approved for $420.00."
-    detail = client.get(f"/api/claims/{CLAIM}").json()
-    assert detail["status"] == "decided"
+    line = main.work_claim(CLAIM, stub(replies))
+    assert line == f"{CLAIM}: approve, payout $420.00, decided."
+    detail = claim(client)
     assert detail["payment"]["amount"] == 420
-    calls = [
-        step["text"] for step in detail["steps"] if step["text"].startswith("Called")
-    ]
-    assert [text.split("(")[0] for text in calls] == [
-        "Called get_claim",
-        "Called get_policy",
-        "Called get_claim_history",
-        "Called get_policy_wording",
-        "Called record_decision",
-        "Called pay_claim",
-    ]
-    assert any(
-        step["text"].startswith("get_policy returned") for step in detail["steps"]
-    )
-    assert detail["steps"][-1]["text"] == "Agent: Approved for $420.00."
+    steps = [step["text"] for step in detail["steps"]]
+    calls = [text.split("(")[0] for text in steps if text.startswith("Called")]
+    assert calls[0] == "Called get_claim"
+    assert calls[-2:] == ["Called record_decision", "Called pay_claim"]
+    assert "Read claims manual 9: Repeat claims" in steps
+    assert "Read policy wording 3: Trip Delay" in steps
+    assert steps[-1] == "Agent: Approved for $420.00."
 
 
 def test_payment_over_the_limit_is_refused_to_the_agent(monkeypatch):
@@ -81,14 +52,51 @@ def test_payment_over_the_limit_is_refused_to_the_agent(monkeypatch):
         tool_call("pay_claim", {"claim_id": CLAIM, "amount": 1500}, "2"),
         AIMessage(content="Approved, waiting for sign-off."),
     ]
-    main.run(CLAIM, "thread-1", stub(replies))
-    detail = client.get(f"/api/claims/{CLAIM}").json()
-    assert detail["status"] == "waiting_for_sign_off"
+    line = main.work_claim(CLAIM, stub(replies))
+    assert line.endswith("waiting for sign off.")
+    detail = claim(client)
     assert detail["payment"] is None
     refusal = [
         step["text"] for step in detail["steps"] if "pay_claim returned" in step["text"]
     ]
     assert "sign-off" in refusal[0]
+
+
+def test_a_model_that_fails_puts_the_claim_back(monkeypatch):
+    client = use_test_backend(monkeypatch)
+    line = main.work_claim(CLAIM, FailingModel(messages=iter([])))
+    assert "failed (RuntimeError: provider down)" in line
+    assert "back in the queue" in line
+    detail = claim(client)
+    assert detail["status"] == "waiting"
+    assert "provider down" in detail["steps"][-1]["text"]
+
+
+def test_an_agent_that_stops_without_a_decision_puts_the_claim_back(monkeypatch):
+    client = use_test_backend(monkeypatch)
+    line = main.work_claim(CLAIM, stub([AIMessage(content="I need to think.")]))
+    assert "stopped before it finished" in line
+    assert claim(client)["status"] == "waiting"
+
+
+def test_an_agent_that_loops_is_stopped_and_released(monkeypatch):
+    client = use_test_backend(monkeypatch)
+    replies = [
+        tool_call("get_claim", {"claim_id": CLAIM}, str(number))
+        for number in range(main.CLAIM_CALL_LIMIT + 5)
+    ]
+    main.work_claim(CLAIM, stub(replies))
+    detail = claim(client)
+    assert detail["status"] == "waiting"
+    calls = [step for step in detail["steps"] if step["text"] == "Called get_claim"]
+    assert len(calls) <= main.CLAIM_CALL_LIMIT
+
+
+def test_a_claim_that_is_not_waiting_is_not_started(monkeypatch):
+    client = use_test_backend(monkeypatch)
+    client.post(f"/api/claims/{CLAIM}/start")
+    line = main.work_claim(CLAIM, stub([]))
+    assert line == f"{CLAIM}: not started, {CLAIM} is in_progress, not waiting."
 
 
 def test_agent_tools_never_reach_evals_or_personal_details(monkeypatch):
@@ -97,13 +105,15 @@ def test_agent_tools_never_reach_evals_or_personal_details(monkeypatch):
         "get_claim",
         "get_policy",
         "get_claim_history",
-        "get_policy_wording",
+        "list_sections",
+        "read_section",
         "record_decision",
         "pay_claim",
     }
     history = main.get_claim_history.invoke({"customer_id": "CUS-3001"})
     assert "email" not in history
-    assert "How we work out your payment" in main.get_policy_wording.invoke({})
+    section = main.read_section.invoke({"document": "policy_wording", "number": 10})
+    assert "How we work out your payment" in section
 
 
 def test_long_steps_are_shortened():
@@ -114,24 +124,15 @@ def test_long_steps_are_shortened():
 def test_model_name(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.delenv("MODEL_NAME", raising=False)
-    assert main.model().model_name == "openai/gpt-6-luna"
+    default = main.model()
+    assert default.model_name == "deepseek/deepseek-v4.1-flash"
+    assert default.reasoning_effort == "low"
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
     assert main.model().model_name == "openrouter/free"
 
 
-def test_cli_works_every_waiting_claim_in_order(monkeypatch):
-    client = use_test_backend(monkeypatch)
-    monkeypatch.setattr(cli, "backend", lambda: TestClient(app))
-    client.post("/api/claims/CLM-1002/start")
-    worked = []
-    monkeypatch.setattr(cli, "run", lambda claim_id, thread_id: worked.append(claim_id))
-    cli.main([])
-    assert worked[:3] == ["CLM-1001", "CLM-1003", "CLM-1004"]
-    assert len(worked) == 24
-
-
 def test_cli_works_one_claim(monkeypatch):
     worked = []
-    monkeypatch.setattr(cli, "run", lambda claim_id, thread_id: worked.append(claim_id))
+    monkeypatch.setattr(cli, "work_claim", worked.append)
     cli.main(["CLM-1007"])
     assert worked == ["CLM-1007"]

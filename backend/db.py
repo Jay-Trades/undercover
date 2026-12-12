@@ -5,6 +5,7 @@ import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -18,12 +19,21 @@ CREATE TABLE claims (
     body TEXT NOT NULL,
     decision TEXT,
     payment TEXT,
-    sign_off TEXT
+    sign_off TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE steps (
     claim_id TEXT NOT NULL,
     at TEXT NOT NULL,
     text TEXT NOT NULL
+);
+CREATE TABLE runs (
+    run_id INTEGER PRIMARY KEY,
+    started_at TEXT NOT NULL,
+    cap INTEGER,
+    todos TEXT NOT NULL DEFAULT '[]',
+    summary TEXT,
+    finished_at TEXT
 );
 CREATE TABLE records (
     kind TEXT NOT NULL,
@@ -96,3 +106,8 @@ def get_record(connection: sqlite3.Connection, kind: str, record_id: str) -> Any
         "SELECT body FROM records WHERE kind = ? AND record_id = ?", (kind, record_id)
     ).fetchone()
     return json.loads(row["body"]) if row else None
+
+
+def now() -> str:
+    """Return the current UTC time, to the second."""
+    return datetime.now(UTC).isoformat(timespec="seconds")

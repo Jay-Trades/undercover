@@ -1,6 +1,10 @@
 # Status
 
-The pilot is built, following `docs/PLAN.md`.
+The pilot is built, following `docs/PLAN.md`. The harness is being built, following `docs/PLAN_HARNESS.md`.
+
+## Harness so far
+
+- Phases 1 and 2: the backend stores queue runs (`/api/runs`), serves the wording and the manual a section at a time (`/api/documents/{document}/sections`), and puts a failed claim back in the queue or leaves it for a handler (`/api/claims/{id}/release`, new status `needs_handler`). The instructions are split into `backend/instructions/claim.md` and `queue.md`. `agent/main.py` is now the claim agent, with `work_claim(claim_id)`, retry and call-limit middleware, and DeepSeek V4.1 Flash as the default model.
 
 ## Built
 

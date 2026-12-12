@@ -41,11 +41,11 @@ def test_claim_history_has_no_personal_details():
         assert f'"{field}"' not in response.text
 
 
-def test_policy_wording_and_instructions():
-    wording = client.get("/api/policy-wording").json()["text"]
-    assert "How we work out your payment" in wording
-    instructions = client.get("/api/instructions").json()["text"]
-    assert "UnderCover Agent" in instructions
+def test_instructions():
+    claim = client.get("/api/instructions/claim").json()["text"]
+    assert "UnderCover Agent" in claim
+    assert client.get("/api/instructions/queue").json()["text"]
+    assert client.get("/api/instructions/other").status_code == 422
 
 
 def test_list_handlers():
