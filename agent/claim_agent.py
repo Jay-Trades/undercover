@@ -1,6 +1,7 @@
 """The claim agent: works one claim from a clean start and reports back in a line."""
 
 import uuid
+from typing import Any
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import ModelCallLimitMiddleware
@@ -12,9 +13,9 @@ from agent.claim_tools import TOOLS
 CLAIM_CALL_LIMIT = 25
 
 
-def run_claim_agent(claim_id: str, llm_override: BaseChatModel | None = None) -> str:
-    """Run a fresh agent on a claim in progress, log each step, and return its reply."""
-    agent = create_agent(
+def build_claim_agent(llm_override: BaseChatModel | None = None) -> Any:
+    """Build a claim agent with its tools, instructions and middleware."""
+    return create_agent(
         llm_override or llm.model(),
         tools=TOOLS,
         system_prompt=backend_client.instructions("claim"),
@@ -23,6 +24,10 @@ def run_claim_agent(claim_id: str, llm_override: BaseChatModel | None = None) ->
             ModelCallLimitMiddleware(run_limit=CLAIM_CALL_LIMIT, exit_behavior="end"),
         ],
     )
+
+
+def run_claim_agent(agent: Any, claim_id: str) -> str:
+    """Run the agent on a claim in progress, log each step, and return its reply."""
     with backend_client.client() as client:
 
         def log_step(step: str) -> None:
@@ -59,7 +64,7 @@ def work_claim(claim_id: str, llm_override: BaseChatModel | None = None) -> str:
     if started.is_error:
         return f"{claim_id}: not started, {started.json()['detail']}."
     try:
-        run_claim_agent(claim_id, llm_override)
+        run_claim_agent(build_claim_agent(llm_override), claim_id)
     except Exception as error:  # One bad claim must never stop the run.
         reason = f"{type(error).__name__}: {steps.shorten(str(error))}"
         return release(claim_id, reason)

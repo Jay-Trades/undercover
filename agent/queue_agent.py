@@ -1,6 +1,7 @@
 """The queue agent: plans a to-do list and hands each claim to a fresh claim agent."""
 
 import uuid
+from typing import Any
 
 from langchain.agents import create_agent
 from langchain_core.language_models import BaseChatModel
@@ -33,18 +34,25 @@ def print_step(step: str) -> None:
     print(f"queue: {step}")
 
 
-def run_queue(cap: int | None, llm_override: BaseChatModel | None = None) -> str:
-    """Work the queue up to a cap, check for missed claims, and return the summary."""
-    with backend_client.client() as client:
-        run_id = client.post("/api/runs", json={"cap": cap}).json()["run_id"]
-    started: set[str] = set()
-    agent = create_agent(
+def build_queue_agent(
+    run_id: int, cap: int | None, started: set[str], llm_override: BaseChatModel | None
+) -> Any:
+    """Build the queue agent for one run; `started` collects its claims."""
+    return create_agent(
         llm_override or llm.model(),
         tools=queue_tools(run_id, cap, started),
         system_prompt=backend_client.instructions("queue"),
         middleware=llm.retries(),
         checkpointer=InMemorySaver(),
     )
+
+
+def run_queue(cap: int | None, llm_override: BaseChatModel | None = None) -> str:
+    """Work the queue up to a cap, check for missed claims, and return the summary."""
+    with backend_client.client() as client:
+        run_id = client.post("/api/runs", json={"cap": cap}).json()["run_id"]
+    started: set[str] = set()
+    agent = build_queue_agent(run_id, cap, started, llm_override)
     thread_id = str(uuid.uuid4())
     summary = steps.stream(agent, first_message(cap), thread_id, print_step)
     for _ in range(FOLLOW_UPS):
