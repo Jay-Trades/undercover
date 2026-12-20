@@ -15,6 +15,6 @@ The harness (phases 1-5, plan in `docs/PLAN_HARNESS.md`) is built and committed 
 - [ ] Carry on with Week 2 labs (Day 2 onward).
 
 ## Gotchas
-- `mypy` and `pyright` aren't installed in the venv. Only `uv run pytest agent` and `uv run ruff check agent` run.
+- Run all Python checks with `npm run check:python` (ruff, pyright, pytest). Pyright is not in the venv, so `uv run pyright` fails; the pre-commit hook runs it for you.
 - Files written on Windows can come out CRLF; ruff/git want LF.
 - Langfuse calls the task as `task(item=item)` and evaluators with named arguments, so keep `*` and `**kwargs` in those signatures.
